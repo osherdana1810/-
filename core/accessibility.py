@@ -11,6 +11,7 @@ OPTIONS: dict[str, tuple[str, str]] = {
     "high_contrast": ("ניגודיות גבוהה", "צבעים כהים וחדים יותר לקריאה טובה יותר"),
     "strong_focus": ("מיקוד מודגש", "מסגרת כחולה עבה סביב האלמנט שבחרתם במקלדת"),
     "reduced_motion": ("הפחתת תנועה", "מבטל אנימציות ומעברים"),
+    "large_touch": ("מטרות מגע גדולות", "כפתורים ושדות בגובה מינימלי של 48 פיקסלים, נוח למגע בטלפון"),
 }
 DEFAULTS = {key: False for key in OPTIONS}
 SETTING_PREFIX = "a11y."
@@ -44,6 +45,15 @@ def build_css(settings: dict[str, bool]) -> str:
     if settings.get("strong_focus"):
         rules.append(
             "*:focus-visible { outline: 4px solid #1D4ED8 !important; outline-offset: 3px !important; }"
+        )
+    if settings.get("large_touch"):
+        rules.append(
+            "button, input, textarea, select, [role=\"radio\"], [data-baseweb=\"select\"] > div,"
+            " div[data-testid=\"stSegmentedControl\"] button, [data-testid=\"stCheckbox\"] label"
+            " { min-height: 48px !important; }"
+            " .stButton > button { min-width: 48px; font-size: 1.05rem; }"
+            " [data-testid=\"stCheckbox\"] label, div[data-testid=\"stSegmentedControl\"] button"
+            " { padding-top: 10px; padding-bottom: 10px; }"
         )
     if settings.get("reduced_motion"):
         rules.append(

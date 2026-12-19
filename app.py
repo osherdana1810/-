@@ -19,6 +19,9 @@ DB_PATH = DATA_DIR / "warranty.db"
 try:
     from dotenv import load_dotenv
 
+    # .env.local holds the Neon connection written by `neon init`; .env is for local overrides.
+    # load_dotenv does not overwrite variables that are already set in the environment.
+    load_dotenv(BASE_DIR / ".env.local")
     load_dotenv(BASE_DIR / ".env")
 except ImportError:
     pass
@@ -148,7 +151,8 @@ div[data-testid="stSegmentedControl"] button p { font-size: .9rem; font-weight: 
 
 
 def conn():
-    return db.connect(DB_PATH)
+    # Server side only: the URL is read from the environment and never sent to the browser.
+    return db.connect(DB_PATH, os.environ.get("DATABASE_URL") or None)
 
 
 def go(page: str, product_id: int | None = None) -> None:

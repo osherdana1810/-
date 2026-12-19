@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from core import accessibility, ai_assistant, ai_extract, calendar_export, db, letters, reminders, storage
+from core import accessibility, ai_assistant, ai_extract, auth, calendar_export, db, letters, reminders, storage
 from core.warranty import STATUS_EXPIRED, STATUS_SOON, STATUS_UNKNOWN
 
 BASE_DIR = Path(__file__).parent
@@ -583,13 +583,68 @@ def page_settings(c) -> None:
         "</div></div>",
         unsafe_allow_html=True,
     )
+    st.subheader("חשבון")
+    st.caption(f"מחוברים כ-{st.session_state.get('user_email', '')}")
+    if st.button("התנתקות"):
+        _logout()
+        st.rerun()
+
     st.subheader("מחיקת כל הנתונים")
     confirm = st.checkbox("אני מבין/ה שכל המוצרים והמסמכים יימחקו לצמיתות")
     if st.button("מחיקת כל הנתונים", disabled=not confirm, type="primary"):
         db.delete_all(c)
         storage.delete_all_files(DATA_DIR)
+        # Keep the signed-in user; clear everything else from the session.
+        keep = {k: st.session_state[k] for k in ("user_id", "user_email") if k in st.session_state}
         st.session_state.clear()
+        st.session_state.update(keep)
         st.success("כל הנתונים נמחקו")
+
+
+def _logout() -> None:
+    for key in ("user_id", "user_email"):
+        st.session_state.pop(key, None)
+
+
+def _login_page(c) -> None:
+    """Sign-in and sign-up forms. Sets user_id in the session on success."""
+    st.title("התחברות")
+    st.caption("היכנסו לחשבון כדי לראות את המוצרים והאחריות שלכם.")
+    tab_in, tab_up = st.tabs(["התחברות", "הרשמה"])
+
+    with tab_in:
+        with st.form("login_form"):
+            email = st.text_input("אימייל", key="login_email")
+            password = st.text_input("סיסמה", type="password", key="login_password")
+            submitted = st.form_submit_button("התחברות", type="primary")
+        if submitted:
+            user = auth.authenticate(c, email, password)
+            if user:
+                _sign_in(user)
+            else:
+                st.error("האימייל או הסיסמה שגויים.")
+
+    with tab_up:
+        with st.form("signup_form"):
+            new_email = st.text_input("אימייל", key="signup_email")
+            new_password = st.text_input(
+                "סיסמה", type="password", key="signup_password",
+                help=f"לפחות {auth.MIN_PASSWORD_LENGTH} תווים",
+            )
+            created = st.form_submit_button("יצירת חשבון", type="primary")
+        if created:
+            try:
+                user_id = auth.register(c, new_email, new_password)
+            except auth.AuthError as exc:
+                st.error(str(exc))
+            else:
+                _sign_in({"id": user_id, "email": auth.normalize_email(new_email)})
+
+
+def _sign_in(user: dict) -> None:
+    st.session_state["user_id"] = user["id"]
+    st.session_state["user_email"] = user["email"]
+    st.rerun()
 
 
 def _nav_changed() -> None:
@@ -609,11 +664,15 @@ def main() -> None:
     st.session_state.setdefault("nav", "בית")
     st.session_state.setdefault("lead", DEFAULT_LEAD)
 
-    st.segmented_control("ניווט", NAV, key="nav", on_change=_nav_changed,
-                         label_visibility="collapsed")
-
     c = conn()
     st.markdown(accessibility.build_css(accessibility.load(c)), unsafe_allow_html=True)
+    if "user_id" not in st.session_state:
+        _login_page(c)
+        c.close()
+        return
+
+    st.segmented_control("ניווט", NAV, key="nav", on_change=_nav_changed,
+                         label_visibility="collapsed")
     a11y_menu(c)
     view = st.session_state["view"]
     lead = st.session_state["lead"]

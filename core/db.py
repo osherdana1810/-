@@ -54,6 +54,12 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 # Same tables for Postgres: only the auto-increment column differs.
@@ -67,7 +73,7 @@ PRODUCT_FIELDS = (
 )
 
 # Tables whose INSERT needs the new id back (Postgres has no lastrowid).
-_ID_TABLES = ("products", "documents", "extractions", "events")
+_ID_TABLES = ("products", "documents", "extractions", "events", "users")
 
 
 def pg_sql(sql: str) -> tuple[str, bool]:
@@ -286,6 +292,25 @@ def set_setting(conn: Any, key: str, value: str) -> None:
         (key, value),
     )
     conn.commit()
+
+
+def create_user(conn: Any, email: str, password_hash: str) -> int:
+    cur = conn.execute(
+        "INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)",
+        (email, password_hash, _now()),
+    )
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def get_user_by_email(conn: Any, email: str) -> dict | None:
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return dict(row) if row else None
+
+
+def count_users(conn: Any) -> int:
+    row = conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()
+    return int(row["n"])
 
 
 def delete_all(conn: Any) -> None:

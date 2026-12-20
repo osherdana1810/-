@@ -7,6 +7,7 @@ Usage (from the project root):
     python scripts/seed_data.py                 # Neon if DATABASE_URL is set in .env.local, else local SQLite
     python scripts/seed_data.py --sqlite        # force the local SQLite file
     python scripts/seed_data.py --append        # add even if products already exist
+    python scripts/seed_data.py --user-email you@example.com   # assign demo products to that account
 
 The script never deletes rows. By default it stops if the table already has products.
 """
@@ -79,7 +80,7 @@ def _placeholder_pdf(text: str) -> bytes:
     return b"%PDF-1.4\n% synthetic demo, not a real receipt\n" + body + b"%%EOF\n"
 
 
-def seed(conn, today: date, append: bool, data_dir: Path) -> dict:
+def seed(conn, today: date, append: bool, data_dir: Path, user_id: int | None = None) -> dict:
     existing = conn.execute("SELECT COUNT(*) AS n FROM products").fetchone()["n"]
     if existing and not append:
         raise SystemExit(
@@ -93,6 +94,7 @@ def seed(conn, today: date, append: bool, data_dir: Path) -> dict:
             purchase = (today - timedelta(days=item["days_ago"])).isoformat()
         product_id = db.add_product(
             conn,
+            user_id=user_id,
             name=item["name"],
             brand=item["brand"],
             model=item["model"],
@@ -128,13 +130,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--sqlite", action="store_true", help="use the local SQLite file")
     parser.add_argument("--append", action="store_true", help="add rows even if products exist")
+    parser.add_argument("--user-email", help="assign the demo products to this existing account")
     args = parser.parse_args()
 
     if not args.sqlite:
         try:
             from dotenv import load_dotenv
 
-            load_dotenv(ROOT / ".env.local")
+            load_dotenv(ROOT.parent / ".env.local")
             load_dotenv(ROOT / ".env")
         except ImportError:
             pass
@@ -142,7 +145,13 @@ def main() -> None:
 
     conn = db.connect(SQLITE_PATH, database_url)
     try:
-        counts = seed(conn, date.today(), args.append, DATA_DIR)
+        user_id = None
+        if args.user_email:
+            user = db.get_user_by_email(conn, args.user_email.strip().lower())
+            if user is None:
+                raise SystemExit("No account with that email. Sign up in the app first.")
+            user_id = user["id"]
+        counts = seed(conn, date.today(), args.append, DATA_DIR, user_id)
     finally:
         conn.close()
 

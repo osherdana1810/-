@@ -27,7 +27,7 @@ def save_upload(data_dir: str | Path, original_name: str, content: bytes) -> tup
     name = f"{uuid.uuid4().hex}{ext}"
     target = _uploads_dir(data_dir) / name
     target.write_bytes(content)
-    return str(Path("uploads") / name), digest
+    return (Path("uploads") / name).as_posix(), digest
 
 
 def absolute_path(data_dir: str | Path, relative: str) -> Path:

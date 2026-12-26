@@ -64,7 +64,7 @@ export default function DetailPage({
   return (
     <div className="stack-lg">
       <button className="link" onClick={onBack}>← חזרה לבית</button>
-      <section className="card stack">
+      <section className="card stack detail-overview">
         {justSaved && <p className="notice" role="status">המוצר נשמר בהצלחה.</p>}
         <div className="row between">
           <h1 ref={savedHeading} tabIndex={justSaved ? -1 : undefined}>{product.name}</h1>

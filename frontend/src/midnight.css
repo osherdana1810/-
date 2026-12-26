@@ -1,0 +1,59 @@
+html:not(.a11y-high-contrast) {
+  --bg: #1e2035; --card: #2d2e4a; --ink: #fbf7ff; --muted: #ded8f1; --line: #666588;
+  --brand: #f9bef6; --brand-ink: #281537; --action: #f6a7e8; --action-edge: #f6a7e8; --control-edge: #b1a9ce; --focus: #f8d995;
+  --rose-soft: #393356; --rose-tint: #59396e; --mist: #3e3c60; --peach: #493552;
+  --hero-ink: #fffaff; --hero-muted: #f2e7ff; --hero-tile: #211739c9; --hero-edge: #e7bef38a;
+  --art: radial-gradient(ellipse at 100% 3%,#4b2d65 0%,transparent 62%),radial-gradient(ellipse at 4% 27%,#303e79 0%,transparent 64%);
+  --hero-art: radial-gradient(circle at 95% 4%,#672d73 0%,transparent 60%),linear-gradient(115deg,#4a3892,#3a235c 62%,#422b69);
+  --brand-icon: #f6a7e8; --brand-symbol: #271436; --nav-bg: #2d2e4c; --nav-border: #9d8bb6;
+  --secondary-bg: #3c375d; --secondary-ink: #f6e9ff; --header-bg: #272842;
+  --accent-glow: #f6a7e877; --rose-ink: #ffe4fc; --rose-shadow: #110b2745;
+}
+html:not(.a11y-high-contrast) .app { background: var(--art), var(--bg); background-repeat: no-repeat; background-size: 100% min(76rem, 120vh); }
+html:not(.a11y-high-contrast) .topbar { background: var(--header-bg); border-color: var(--nav-border); padding: 12px 16px 10px; gap: 9px; }
+html:not(.a11y-high-contrast) .topbar-tools { gap: 10px; }
+html:not(.a11y-high-contrast) .brand { display: inline-flex; align-items: center; gap: .42em; font-size: 1.34rem; }
+html:not(.a11y-high-contrast) .brand-mark { display: grid; place-items: center; inline-size: 2.05rem; block-size: 2.05rem; border-radius: .65rem; background: var(--brand-icon); color: var(--brand-symbol); }
+html:not(.a11y-high-contrast) .accessibility-trigger { min-height: 44px; }
+html:not(.a11y-high-contrast) .nav-item { padding: 7px 11px; min-height: 44px; background: var(--nav-bg); border-color: var(--nav-border); }
+html:not(.a11y-high-contrast) .nav-item.active { background: var(--action); border-color: var(--action-edge); }
+html:not(.a11y-high-contrast) .hero.home-summary { color: var(--hero-ink); background: var(--hero-art); box-shadow: 0 12px 28px var(--rose-shadow); padding: 11px; gap: 6px; border-radius: 20px; }
+html:not(.a11y-high-contrast) .hero.home-summary > div { background: var(--hero-tile); border-color: var(--hero-edge); padding: 8px 9px; border-radius: 13px; }
+html:not(.a11y-high-contrast) .hero.home-summary .hero-number { font-size: 1.72rem; }
+html:not(.a11y-high-contrast) .hero.home-summary .muted { font-weight: 600; font-size: .79rem; }
+html:not(.a11y-high-contrast) .card { border-radius: 17px; }
+html:not(.a11y-high-contrast) .home-list-heading h2 { font-size: 1.35rem; }
+html:not(.a11y-high-contrast) .btn { background: var(--secondary-bg); color: var(--secondary-ink); }
+html:not(.a11y-high-contrast) .btn.primary { background: var(--action); color: var(--brand-ink); font-weight: 700; }
+html:not(.a11y-high-contrast) .btn.danger { background: #fef2f2; color: var(--bad); }
+html:not(.a11y-high-contrast) .home-filters .chip:not(.active) { background: var(--nav-bg); }
+html:not(.a11y-high-contrast) .home-reminders { border-radius: 15px; }
+html:not(.a11y-high-contrast) :is(input,select,textarea) { background: #24253d; color: var(--ink); color-scheme: dark; }
+html:not(.a11y-high-contrast) input::placeholder { color: #c8bdde; }
+html:not(.a11y-high-contrast) .chip:not(.active) { background: #2e2e4f; color: var(--ink); }
+html:not(.a11y-high-contrast) .chip.active { background: var(--action); color: var(--brand-ink); }
+html:not(.a11y-high-contrast) .meter { background: #555071; }
+@media (max-width: 480px) {
+  html:not(.a11y-high-contrast) .topbar-tools { width: 100%; justify-content: space-between; }
+  html:not(.a11y-high-contrast) .nav { width: 100%; gap: 5px; }
+  html:not(.a11y-high-contrast) .content { padding-block-start: 14px; }
+  html:not(.a11y-high-contrast) .stack-lg > * + * { margin-top: 15px; }
+}
+@media (min-width: 361px) and (max-width: 480px) {
+  html:not(.a11y-high-contrast,.a11y-large-text) .hero.home-summary { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  html:not(.a11y-high-contrast,.a11y-large-text) .hero.home-summary > div { display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: space-between; text-align: center; }
+}
+
+
+/* Keep the reminder neutral. Status badges still use their original green, amber and red. */
+html:not(.a11y-high-contrast) .home-reminders { background: #edf0f5; border-color: #c8cddd; color: #31364a; }
+html:not(.a11y-high-contrast) .home-reminders :focus-visible { outline-color: #543886; }
+html:not(.a11y-high-contrast) .home-filters .chip { min-height: 44px; }
+html:not(.a11y-high-contrast) .auth-wrap { background: var(--art), var(--bg); }
+html:not(.a11y-high-contrast) .auth-card { box-shadow: 0 12px 35px var(--rose-shadow); }
+html:not(.a11y-high-contrast) .auth-card .auth-title { font-size: 1.7rem; }
+html:not(.a11y-high-contrast) :is(.tab, .answer) { background: var(--secondary-bg); color: var(--ink); }
+html:not(.a11y-high-contrast) .tab { border-color: var(--control-edge); }
+html:not(.a11y-high-contrast) .tab.active { color: var(--brand); border-color: var(--brand); }
+html:not(.a11y-high-contrast) .badge-unknown { color: #363248; }
+html.a11y-high-contrast .brand-mark { display: inline-flex; color: var(--brand); margin-inline-end: .3em; vertical-align: middle; }

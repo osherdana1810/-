@@ -1,3 +1,4 @@
+.card.add-documents { background: linear-gradient(135deg, var(--mist), var(--card) 78%); }
 .add-documents summary {
   cursor: pointer;
   font-weight: 700;

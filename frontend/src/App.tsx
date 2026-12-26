@@ -6,6 +6,7 @@ import AddPage from "./pages/AddPage";
 import DetailPage from "./pages/DetailPage";
 import TimelinePage from "./pages/TimelinePage";
 import SettingsPage from "./pages/SettingsPage";
+import ReceiptMark from "./components/ReceiptMark";
 import { AccessibilityButton, type AccessibilityPrefs } from "./components/Accessibility";
 
 type View =
@@ -119,7 +120,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-tools">
-          <div className="brand">🧾 אחריותי</div>
+          <div className="brand"><ReceiptMark /> אחריותי</div>
           <AccessibilityButton signedIn options={options} values={a11y} onToggle={toggleAccount} />
         </div>
         <nav aria-label="ניווט ראשי" className="nav">

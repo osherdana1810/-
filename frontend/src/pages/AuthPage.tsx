@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { api, setToken, type User } from "../api";
 
-export default function AuthPage({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+export default function AuthPage({ onSignedIn, accessibility }: { onSignedIn: (user: User) => void; accessibility: ReactNode }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +28,7 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (user: User) => v
       <div className="card auth-card">
         <h1>🧾 אחריותי</h1>
         <p className="muted">כל האחריות שלכם, במקום אחד</p>
+        {accessibility}
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={mode === "login"} className={mode === "login" ? "tab active" : "tab"} onClick={() => setMode("login")}>
             התחברות

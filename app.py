@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from core import ai_assistant, ai_extract, calendar_export, db, letters, reminders, storage
+from core import accessibility, ai_assistant, ai_extract, calendar_export, db, letters, reminders, storage
 from core.warranty import STATUS_EXPIRED, STATUS_SOON, STATUS_UNKNOWN
 
 BASE_DIR = Path(__file__).parent
@@ -278,7 +278,7 @@ def page_home(c, lead: int) -> None:
 
     st.markdown(
         '<div class="greet">'
-        '<div class="hi">שלום 👋</div>'
+        '<div class="hi">שלום <span aria-hidden="true">👋</span></div>'
         f'<div class="date">{today.strftime("%d/%m/%Y")} · כל האחריות שלכם במקום אחד</div>'
         "</div>",
         unsafe_allow_html=True,
@@ -546,8 +546,27 @@ def page_timeline(c, lead: int) -> None:
             st.markdown(product_card_html(item, today), unsafe_allow_html=True)
 
 
+def _save_a11y(key: str) -> None:
+    c = conn()
+    accessibility.save(c, key, bool(st.session_state[f"a11y_{key}"]))
+    c.close()
+
+
+def a11y_menu(c) -> None:
+    """Accessibility menu: a popover button that opens the options, available on every screen."""
+    current = accessibility.load(c)
+    with st.popover("♿ נגישות", help="התאמות לקריאה ולשימוש במסכים"):
+        st.markdown("**התאמה אישית**")
+        st.caption("ההגדרות נשמרות במכשיר הזה.")
+        for key, (label, help_text) in accessibility.OPTIONS.items():
+            st.toggle(label, value=current[key], key=f"a11y_{key}", help=help_text,
+                      on_change=_save_a11y, args=(key,))
+
+
 def page_settings(c) -> None:
     st.title("הגדרות")
+    st.caption("אפשרויות הנגישות נמצאות בתפריט ♿ נגישות שלמעלה.")
+
     st.subheader("התראות")
     st.slider("התראה לפני סיום אחריות (ימים)", 7, 90, key="lead")
 
@@ -590,6 +609,8 @@ def main() -> None:
                          label_visibility="collapsed")
 
     c = conn()
+    st.markdown(accessibility.build_css(accessibility.load(c)), unsafe_allow_html=True)
+    a11y_menu(c)
     view = st.session_state["view"]
     lead = st.session_state["lead"]
     if view == "בית":

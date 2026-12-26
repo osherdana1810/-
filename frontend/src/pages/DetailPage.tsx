@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { api, downloadBlob, openDocument, type Product } from "../api";
+import { api, openDocument, type Product } from "../api";
 import StatusBadge from "../components/StatusBadge";
 import WarrantyMeter from "../components/WarrantyMeter";
+import { downloadWarrantyCalendar } from "../warrantyCalendar";
 import { daysText, formatDate, formatMoney } from "../format";
 
 export default function DetailPage({
@@ -82,11 +83,14 @@ export default function DetailPage({
           <dt>טלפון שירות</dt><dd>{product.support_phone ? <a href={`tel:${product.support_phone}`}>{product.support_phone}</a> : "—"}</dd>
         </dl>
         <div className="row">
-          <button className="btn" onClick={() => downloadBlob(`/api/products/${id}/reminder.ics`, "warranty-reminder.ics").catch((e) => setError(e.message))} disabled={!product.end_date}>
-            הוספה ליומן
-          </button>
+          <button className="btn primary" type="button" aria-describedby="calendar-help" disabled={!product.end_date} onClick={() => {
+            if (!product.end_date) return;
+            try { downloadWarrantyCalendar(product.id, product.name, product.end_date); }
+            catch { setError("לא הצלחנו להכין את קובץ היומן."); }
+          }}>הוספת סיום האחריות ליומן</button>
           <button className="btn danger" onClick={remove}>מחיקת המוצר</button>
         </div>
+        <p id="calendar-help" className="muted small">{product.end_date ? "פתחו את הקובץ שירד ואשרו את הוספת האירוע ליומן." : "הכפתור זמין רק כשיש למוצר תאריך סיום אחריות."}</p>
       </section>
 
       <section className="card stack">

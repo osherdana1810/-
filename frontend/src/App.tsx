@@ -143,7 +143,6 @@ export default function App() {
         )}
         {view.name === "add" && (
           <AddPage
-            aiEnabled={config?.ai_enabled ?? false}
             onSaved={(id) => {
               refresh();
               setView({ name: "detail", id, justSaved: true });

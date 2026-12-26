@@ -14,8 +14,15 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 SCHEMA_SQLITE = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     brand TEXT,
     model TEXT,
@@ -54,13 +61,10 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
-);
 """
+
+# Columns added after the first release. Existing databases get them on connect.
+_ADDED_COLUMNS = (("products", "user_id", "INTEGER"),)
 
 # Same tables for Postgres: only the auto-increment column differs.
 SCHEMA_POSTGRES = SCHEMA_SQLITE.replace(
@@ -159,19 +163,36 @@ def _pg_raw(database_url: str) -> Any:
     )
 
 
+def _ensure_columns(conn: Any, database_url: str | None) -> None:
+    """Add columns missing from an older database. Never drops or rewrites data."""
+    for table, column, column_type in _ADDED_COLUMNS:
+        if database_url:
+            conn.execute(
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {column_type}"
+            )
+        else:
+            existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if column not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {column_type}")
+    conn.commit()
+
+
 def connect(path: str | Path, database_url: str | None = None) -> Any:
     """Return a connection. Neon Postgres if database_url is set, else SQLite at path."""
     if database_url:
         conn = PgConnection(_pg_raw(database_url))
         conn.executescript(SCHEMA_POSTGRES)  # CREATE TABLE IF NOT EXISTS: keeps existing data
         conn.commit()
+        _ensure_columns(conn, database_url)
         return conn
 
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path))
+    # FastAPI runs sync dependencies in a thread pool, so the connection may be used from another thread.
+    conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA_SQLITE)
+    _ensure_columns(conn, None)
     return conn
 
 
@@ -193,11 +214,12 @@ def _clean(fields: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def add_product(conn: Any, **fields: Any) -> int:
+def add_product(conn: Any, user_id: int | None = None, **fields: Any) -> int:
     data = _clean(fields)
     if not data.get("name"):
         raise ValueError("product name is required")
     data.setdefault("currency", "ILS")
+    data["user_id"] = user_id
     data["created_at"] = _now()
     cols = ", ".join(data)
     marks = ", ".join("?" for _ in data)
@@ -216,22 +238,37 @@ def update_product(conn: Any, product_id: int, **fields: Any) -> None:
     conn.commit()
 
 
-def get_product(conn: Any, product_id: int) -> dict | None:
-    row = conn.execute("SELECT * FROM products WHERE id = ?", (product_id,)).fetchone()
+def get_product(conn: Any, product_id: int, user_id: int | None = None) -> dict | None:
+    """Return the product. With user_id, only the owner's product is returned."""
+    if user_id is None:
+        row = conn.execute("SELECT * FROM products WHERE id = ?", (product_id,)).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT * FROM products WHERE id = ? AND user_id = ?", (product_id, user_id)
+        ).fetchone()
     return dict(row) if row else None
 
 
-def list_products(conn: Any, room: str | None = None) -> list[dict]:
+def list_products(conn: Any, room: str | None = None, user_id: int | None = None) -> list[dict]:
+    clauses, params = [], []
     if room:
-        rows = conn.execute("SELECT * FROM products WHERE room = ? ORDER BY name", (room,))
-    else:
-        rows = conn.execute("SELECT * FROM products ORDER BY name")
+        clauses.append("room = ?")
+        params.append(room)
+    if user_id is not None:
+        clauses.append("user_id = ?")
+        params.append(user_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = conn.execute(f"SELECT * FROM products {where} ORDER BY name", params)
     return [dict(r) for r in rows.fetchall()]
 
 
-def list_rooms(conn: Any) -> list[str]:
+def list_rooms(conn: Any, user_id: int | None = None) -> list[str]:
+    owner = "" if user_id is None else " AND user_id = ?"
+    params: tuple = () if user_id is None else (user_id,)
     rows = conn.execute(
-        "SELECT DISTINCT room FROM products WHERE room IS NOT NULL AND room != '' ORDER BY room"
+        "SELECT DISTINCT room FROM products WHERE room IS NOT NULL AND room != ''"
+        f"{owner} ORDER BY room",
+        params,
     )
     return [r["room"] for r in rows.fetchall()]
 
@@ -249,6 +286,16 @@ def add_document(conn: Any, product_id: int, kind: str, file_path: str, sha256: 
     )
     conn.commit()
     return int(cur.lastrowid)
+
+
+def get_document(conn: Any, document_id: int) -> dict | None:
+    row = conn.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def delete_document(conn: Any, document_id: int) -> None:
+    conn.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+    conn.commit()
 
 
 def list_documents(conn: Any, product_id: int) -> list[dict]:

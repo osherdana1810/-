@@ -11,6 +11,7 @@ OPTIONS: dict[str, tuple[str, str]] = {
     "high_contrast": ("ניגודיות גבוהה", "צבעים כהים וחדים יותר לקריאה טובה יותר"),
     "strong_focus": ("מיקוד מודגש", "מסגרת כחולה עבה סביב האלמנט שבחרתם במקלדת"),
     "reduced_motion": ("הפחתת תנועה", "מבטל אנימציות ומעברים"),
+    "clear_links": ("קישורים וכפתורים בולטים", "קישורים עם קו תחתון, וכפתורים עם מסגרת ברורה"),
     "large_touch": ("מטרות מגע גדולות", "כפתורים ושדות בגובה מינימלי של 48 פיקסלים, נוח למגע בטלפון"),
     "readable_font": ("גופן וריווח קריאים", "גופן ברור יותר עם מרווחי אותיות ושורות גדולים יותר"),
 }
@@ -46,6 +47,13 @@ def build_css(settings: dict[str, bool]) -> str:
     if settings.get("strong_focus"):
         rules.append(
             "*:focus-visible { outline: 4px solid #1D4ED8 !important; outline-offset: 3px !important; }"
+        )
+    if settings.get("clear_links"):
+        rules.append(
+            ".stApp a { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }"
+            " .stButton > button { border: 2px solid currentColor !important; }"
+            " .stButton > button:hover { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.35) !important; }"
+            " .stButton > button:active { transform: scale(0.98); }"
         )
     if settings.get("large_touch"):
         rules.append(

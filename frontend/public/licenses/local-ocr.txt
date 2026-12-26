@@ -1,0 +1,7 @@
+Browser receipt recognition uses these Apache 2.0 components:
+
+Tesseract.js and Tesseract.js-core: https://github.com/naptha/tesseract.js
+Tesseract language models (Hebrew and English): https://github.com/tesseract-ocr/tessdata_best
+PDF.js: https://github.com/mozilla/pdf.js
+
+The Apache License 2.0 is available in Apache-2.0.txt in this directory.

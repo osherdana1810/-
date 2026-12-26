@@ -13,7 +13,7 @@ const FILE_EXTENSION = /\.(jpe?g|png|webp|pdf)$/i;
 
 type ScanState = "idle" | "analyzing" | "done" | "error";
 
-export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; onSaved: (id: number) => void }) {
+export default function AddPage({ onSaved }: { onSaved: (id: number) => void }) {
   const [form, setForm] = useState<ProductInput>(EMPTY);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -26,6 +26,9 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const manualEdits = useRef(new Set<ScanField>());
+  const scanAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => scanAbort.current?.abort(), []);
   const working = busy !== null || scanState === "analyzing";
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
@@ -40,17 +43,32 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
   }, [file]);
 
   async function analyze(selected: File) {
+    scanAbort.current?.abort();
+    const controller = new AbortController();
+    scanAbort.current = controller;
     setScanState("analyzing");
     setError(null);
+    let timeout = 0;
     try {
-      const { fields } = await api.extract(selected);
-      const found = detectedFields(fields as Record<string, unknown>);
-      setForm((f) => ({ ...f, ...found }));
-      setAiKeys(detectedKeys(found));
+      const result = import("../browserOcr").then(({ recognizeReceipt }) => recognizeReceipt(selected, controller.signal));
+      const timeoutResult = new Promise<never>((_, reject) => {
+        timeout = window.setTimeout(() => reject(new Error("Recognition timed out")), 45000);
+      });
+      const raw = await Promise.race([result, timeoutResult]);
+      if (scanAbort.current !== controller || controller.signal.aborted) return;
+      const found = detectedFields(raw);
+      const keys = detectedKeys(found).filter((key) => !manualEdits.current.has(key));
+      const safe = Object.fromEntries(keys.map((key) => [key, found[key]]));
+      setForm((f) => ({ ...f, ...safe }));
+      setAiKeys(keys);
       setScanState("done");
-    } catch (err) {
+    } catch {
+      if (scanAbort.current !== controller || controller.signal.aborted) return;
       setScanState("error");
-      setError(err instanceof Error ? err.message : "הזיהוי נכשל. מלאו את הפרטים ידנית.");
+      setError("הזיהוי לא הצליח. אפשר למלא את הפרטים ידנית ולשמור עם המסמך.");
+    } finally {
+      window.clearTimeout(timeout);
+      controller.abort();
     }
   }
 
@@ -65,13 +83,14 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
       return;
     }
     setError(null);
+    setForm((f) => ({ ...f, ...Object.fromEntries(aiKeys.filter((key) => !manualEdits.current.has(key)).map((key) => [key, EMPTY[key]])) }));
     setAiKeys([]);
     setFile(selected);
-    if (aiEnabled) void analyze(selected);
-    else setScanState("idle");
+    void analyze(selected);
   }
 
-  function setField(key: keyof ProductInput, value: string) {
+  function setField(key: ScanField, value: string) {
+    manualEdits.current.add(key);
     setAiKeys((keys) => keys.filter((k) => k !== key));
     setForm((f) => ({ ...f, [key]: key === "price" || key === "warranty_months" ? (value === "" ? null : Number(value)) : value }));
   }
@@ -106,7 +125,7 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
 
       <section className="card stack add-documents" aria-labelledby="scan-title">
         <h2 id="scan-title">קבלה או תעודת אחריות</h2>
-        <p id="scan-required" className="muted small">צריך לצרף תמונה או קובץ PDF כדי לשמור את המוצר.{aiEnabled ? " אם זיהינו פרטים, תוכלו לבדוק ולתקן אותם לפני השמירה." : " את הפרטים ממלאים ידנית."}</p>
+        <p id="scan-required" className="muted small">צריך לצרף תמונה או קובץ PDF כדי לשמור את המוצר. הזיהוי נעשה במכשיר, בלי לשלוח את המסמך לשירות זיהוי. אם חסר פרט, השלימו אותו ידנית.</p>
         <label>
           סוג המסמך
           <select value={kind} onChange={(e) => setKind(e.target.value as "receipt" | "warranty")} disabled={working}>
@@ -150,7 +169,13 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
               <p className="small">קובץ שנבחר: {file.name}</p>
             )}
             {scanState === "analyzing" && <div className="notice scan-notice" role="status">מנתח את המסמך…</div>}
-            {file && aiEnabled && scanState !== "analyzing" && (
+            {scanState === "analyzing" && (
+              <button className="btn" type="button" onClick={() => {
+                scanAbort.current?.abort();
+                setScanState("idle");
+              }}>דלגו ומלאו ידנית</button>
+            )}
+            {scanState === "error" && (
               <button className="btn" type="button" disabled={working} onClick={() => void analyze(file)}>נסו לזהות שוב</button>
             )}
           </div>

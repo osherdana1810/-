@@ -68,6 +68,7 @@ export function AccessibilityButton({ signedIn, ...prefs }: OptionsProps & { sig
           </div>
           <p className="muted small">{signedIn ? "ההגדרות נשמרות בחשבון שלכם." : "לפני ההתחברות, ההגדרות נשמרות בדפדפן הזה."}</p>
           <AccessibilityOptions {...prefs} />
+          <a href={`${import.meta.env.BASE_URL}accessibility.html`}>הצהרת נגישות</a>
         </div>
       </dialog>
     </>

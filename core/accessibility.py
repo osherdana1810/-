@@ -12,6 +12,7 @@ OPTIONS: dict[str, tuple[str, str]] = {
     "strong_focus": ("מיקוד מודגש", "מסגרת כחולה עבה סביב האלמנט שבחרתם במקלדת"),
     "reduced_motion": ("הפחתת תנועה", "מבטל אנימציות ומעברים"),
     "large_touch": ("מטרות מגע גדולות", "כפתורים ושדות בגובה מינימלי של 48 פיקסלים, נוח למגע בטלפון"),
+    "readable_font": ("גופן וריווח קריאים", "גופן ברור יותר עם מרווחי אותיות ושורות גדולים יותר"),
 }
 DEFAULTS = {key: False for key in OPTIONS}
 SETTING_PREFIX = "a11y."
@@ -54,6 +55,12 @@ def build_css(settings: dict[str, bool]) -> str:
             " .stButton > button { min-width: 48px; font-size: 1.05rem; }"
             " [data-testid=\"stCheckbox\"] label, div[data-testid=\"stSegmentedControl\"] button"
             " { padding-top: 10px; padding-bottom: 10px; }"
+        )
+    if settings.get("readable_font"):
+        rules.append(
+            "@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap');"
+            " html, body, .stApp, [class*=\"css\"] { font-family: 'Assistant', system-ui, sans-serif !important;"
+            " letter-spacing: 0.03em; word-spacing: 0.12em; line-height: 1.8; }"
         )
     if settings.get("reduced_motion"):
         rules.append(

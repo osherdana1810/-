@@ -214,7 +214,7 @@ def _clean(fields: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def add_product(conn: Any, user_id: int | None = None, **fields: Any) -> int:
+def add_product(conn: Any, user_id: int | None = None, *, commit: bool = True, **fields: Any) -> int:
     data = _clean(fields)
     if not data.get("name"):
         raise ValueError("product name is required")
@@ -224,8 +224,7 @@ def add_product(conn: Any, user_id: int | None = None, **fields: Any) -> int:
     cols = ", ".join(data)
     marks = ", ".join("?" for _ in data)
     cur = conn.execute(f"INSERT INTO products ({cols}) VALUES ({marks})", list(data.values()))
-    conn.commit()
-    log_event(conn, "product_added", cur.lastrowid)
+    log_event(conn, "product_added", cur.lastrowid, commit=commit)
     return int(cur.lastrowid)
 
 
@@ -278,13 +277,14 @@ def delete_product(conn: Any, product_id: int) -> None:
     conn.commit()
 
 
-def add_document(conn: Any, product_id: int, kind: str, file_path: str, sha256: str) -> int:
+def add_document(conn: Any, product_id: int, kind: str, file_path: str, sha256: str, *, commit: bool = True) -> int:
     cur = conn.execute(
         "INSERT INTO documents (product_id, kind, file_path, sha256, uploaded_at) "
         "VALUES (?, ?, ?, ?, ?)",
         (product_id, kind, file_path, sha256, _now()),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
     return int(cur.lastrowid)
 
 
@@ -314,12 +314,13 @@ def add_extraction(conn: Any, document_id: int | None, raw_json: str) -> int:
     return int(cur.lastrowid)
 
 
-def log_event(conn: Any, kind: str, product_id: int | None = None) -> None:
+def log_event(conn: Any, kind: str, product_id: int | None = None, *, commit: bool = True) -> None:
     conn.execute(
         "INSERT INTO events (kind, product_id, created_at) VALUES (?, ?, ?)",
         (kind, product_id, _now()),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
 
 
 def count_events(conn: Any, kind: str) -> int:

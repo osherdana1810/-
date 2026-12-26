@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
+EXTENSION_TYPES = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp", ".pdf": "pdf"}
 MAX_BYTES = 10 * 1024 * 1024
 
 
@@ -53,3 +54,19 @@ def media_type_for(relative: str) -> str:
         ".webp": "image/webp",
         ".pdf": "application/pdf",
     }.get(ext, "application/octet-stream")
+
+
+def detect_type(content: bytes) -> str | None:
+    """Return the file type from its first bytes: 'jpeg', 'png', 'webp', 'pdf' or None.
+
+    The extension is not trusted: a renamed file is rejected unless its bytes match.
+    """
+    if content.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "webp"
+    if content.startswith(b"%PDF-"):
+        return "pdf"
+    return None

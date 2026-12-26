@@ -57,3 +57,9 @@ html:not(.a11y-high-contrast) .tab { border-color: var(--control-edge); }
 html:not(.a11y-high-contrast) .tab.active { color: var(--brand); border-color: var(--brand); }
 html:not(.a11y-high-contrast) .badge-unknown { color: #363248; }
 html.a11y-high-contrast .brand-mark { display: inline-flex; color: var(--brand); margin-inline-end: .3em; vertical-align: middle; }
+
+/* Receipt scan colors: contrast stays readable in both themes. */
+html:not(.a11y-high-contrast) .scan-notice { background: #343052; border-color: #aa9dc8; color: #fbf7ff; }
+html:not(.a11y-high-contrast) .ai-detected :is(input, select) { background: #40345e; color: var(--ink); border-color: #f6a7e8; }
+html.a11y-high-contrast .scan-notice { background: #fff; border: 2px solid var(--brand); color: var(--ink); }
+html.a11y-high-contrast .ai-detected :is(input, select) { background: #fff; color: var(--ink); border: 3px solid var(--brand); }

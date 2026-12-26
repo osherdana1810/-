@@ -145,6 +145,13 @@ export const api = {
   product: (id: number) => request<Product>(`/api/products/${id}`),
   createProduct: (input: ProductInput) =>
     request<Product>("/api/products", { method: "POST", body: JSON.stringify(input) }),
+  createProductWithDocument: (input: ProductInput, kind: "receipt" | "warranty", file: File) => {
+    const data = new FormData();
+    data.append("product", JSON.stringify(input));
+    data.append("kind", kind);
+    data.append("file", file);
+    return request<Product>("/api/products/with-document", { method: "POST", body: data });
+  },
   deleteProduct: (id: number) => request<void>(`/api/products/${id}`, { method: "DELETE" }, false),
 
   uploadDocument: (productId: number, kind: "receipt" | "warranty", file: File) => {

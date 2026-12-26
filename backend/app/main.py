@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 # Local development only: .env.local (Neon, written by `neon init` in the repo root), then backend/.env.
@@ -179,6 +179,41 @@ def create_product(
     return _enriched(_owned_product(conn, product_id, user), lead)
 
 
+@app.post("/api/products/with-document", status_code=201)
+def create_product_with_document(
+    product: str = Form(...),
+    kind: str = Form(...),
+    file: UploadFile = File(...),
+    user: dict = Depends(current_user),
+    conn: Any = Depends(get_conn),
+) -> dict:
+    """Save one new product and its required document together."""
+    try:
+        body = ProductIn.model_validate_json(product)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail="בדקו את פרטי המוצר ונסו שוב.") from exc
+    if not body.name.strip():
+        raise HTTPException(status_code=422, detail="צריך למלא את שם המוצר.")
+    if kind not in DOCUMENT_KINDS:
+        raise HTTPException(status_code=400, detail="סוג מסמך לא תקין")
+    filename = file.filename or ""
+    content = _read_upload(file)
+    expected = storage.EXTENSION_TYPES.get(Path(filename).suffix.lower())
+    if expected is None or storage.detect_type(content) != expected:
+        raise HTTPException(status_code=400, detail="בחרו תמונה או קובץ PDF תקין.")
+    rel, digest = storage.save_upload(DATA_DIR, filename, content)
+    try:
+        product_id = db.add_product(conn, user_id=user["id"], commit=False, **body.model_dump(exclude_none=True))
+        db.add_document(conn, product_id, kind, rel, digest, commit=False)
+        result = _enriched(_owned_product(conn, product_id, user), DEFAULT_LEAD)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        storage.delete_file(DATA_DIR, rel)
+        raise
+    return result
+
+
 @app.get("/api/products/{product_id}")
 def get_product(
     product_id: int,
@@ -273,6 +308,8 @@ def extract(file: UploadFile = File(...), user: dict = Depends(current_user)) ->
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in storage.ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail="סוג קובץ לא נתמך")
+    if storage.detect_type(content) != storage.EXTENSION_TYPES[suffix]:
+        raise HTTPException(status_code=400, detail="התוכן של הקובץ אינו תואם לסוג שלו")
     try:
         fields = ai_extract.extract_from_file(content, f"upload{suffix}")
     except Exception:  # noqa: BLE001 - AI output and API errors are treated as "no fields"

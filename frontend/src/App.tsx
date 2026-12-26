@@ -13,7 +13,7 @@ type View =
   | { name: "add" }
   | { name: "timeline" }
   | { name: "settings" }
-  | { name: "detail"; id: number };
+  | { name: "detail"; id: number; justSaved?: boolean };
 
 const NAV: { name: View["name"]; label: string }[] = [
   { name: "home", label: "בית" },
@@ -145,7 +145,7 @@ export default function App() {
             aiEnabled={config?.ai_enabled ?? false}
             onSaved={(id) => {
               refresh();
-              setView({ name: "detail", id });
+              setView({ name: "detail", id, justSaved: true });
             }}
           />
         )}
@@ -153,6 +153,7 @@ export default function App() {
           <DetailPage
             key={view.id}
             id={view.id}
+            justSaved={view.justSaved}
             disclaimer={config?.disclaimer ?? ""}
             aiEnabled={config?.ai_enabled ?? false}
             onBack={() => {

@@ -1,0 +1,11 @@
+.add-documents summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 8px;
+  min-block-size: 44px;
+}
+.add-documents summary .hint { font-weight: 500; }
+.add-document-fields { margin-block-start: 10px; }
+@media (max-width: 480px) {
+  .add-page .add-save { inline-size: 100%; }
+}

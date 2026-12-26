@@ -1,67 +1,81 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type ProductInput } from "../api";
+import CameraCapture from "../components/CameraCapture";
+import { detectedFields, detectedKeys, type ScanField } from "../scan";
 import "./add.css";
 
 const EMPTY: ProductInput = {
   name: "", brand: "", model: "", store: "", price: null, purchase_date: "", warranty_months: null, room: "", support_phone: "",
 };
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const FILE_EXTENSION = /\.(jpe?g|png|webp|pdf)$/i;
 
-// Keys the AI may return; anything else is ignored.
-const AI_KEYS: (keyof ProductInput)[] = ["name", "brand", "model", "store", "price", "purchase_date", "warranty_months"];
+type ScanState = "idle" | "analyzing" | "done" | "error";
 
 export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; onSaved: (id: number) => void }) {
   const [form, setForm] = useState<ProductInput>(EMPTY);
   const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const uploadInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [kind, setKind] = useState<"receipt" | "warranty">("receipt");
+  const [scanState, setScanState] = useState<ScanState>("idle");
+  const [aiKeys, setAiKeys] = useState<ScanField[]>([]);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // On phones the system picker already offers "camera" or "gallery"; on desktops we offer both explicitly.
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
-  const set = (key: keyof ProductInput, value: string) =>
-    setForm((f) => ({ ...f, [key]: key === "price" || key === "warranty_months" ? (value === "" ? null : Number(value)) : value }));
-
-  function chooseFile(next: File | undefined, source: "upload" | "camera") {
-    if (!next) return;
-    const fileProblem = !FILE_EXTENSION.test(next.name)
-      ? "הקובץ לא נתמך. בחרו JPG, PNG, WebP או PDF. תמונת HEIC אפשר לשמור קודם כ-JPG."
-      : next.size > MAX_FILE_SIZE ? "הקובץ גדול מדי. בחרו קובץ עד 10MB." : null;
-    const other = source === "camera" ? uploadInput : cameraInput;
-    if (other.current) other.current.value = "";
-    if (fileProblem) {
-      const selected = source === "camera" ? cameraInput : uploadInput;
-      if (selected.current) selected.current.value = "";
+  useEffect(() => {
+    if (!file || !file.type.startsWith("image/")) {
+      setPreviewUrl(null);
+      return;
     }
-    setFile(fileProblem ? null : next);
-    setFileError(fileProblem);
-    setNotice(null);
-  }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
-  async function detect() {
-    if (!file) return;
+  async function analyze(selected: File) {
+    setScanState("analyzing");
     setError(null);
-    setNotice(null);
-    setBusy("מזהה פרטים…");
     try {
-      const { fields } = await api.extract(file);
-      const next: Partial<ProductInput> = {};
-      for (const key of AI_KEYS) {
-        const value = fields[key];
-        if (value !== null && value !== undefined && value !== "") (next as Record<string, unknown>)[key] = value;
-      }
-      setForm((f) => ({ ...f, ...next }));
-      setNotice("הפרטים זוהו. בדקו ותקנו לפני השמירה.");
+      const { fields } = await api.extract(selected);
+      const found = detectedFields(fields as Record<string, unknown>);
+      setForm((f) => ({ ...f, ...found }));
+      setAiKeys(detectedKeys(found));
+      setScanState("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "הזיהוי נכשל");
-    } finally {
-      setBusy(null);
+      setScanState("error");
+      setError(err instanceof Error ? err.message : "הזיהוי נכשל. מלאו את הפרטים ידנית.");
     }
   }
+
+  function chooseFile(selected: File) {
+    setScanOpen(false);
+    setCamera(false);
+    setAiKeys([]);
+    if (!FILE_EXTENSION.test(selected.name)) {
+      setError("הקובץ לא נתמך. בחרו JPG, PNG, WebP או PDF. תמונת HEIC אפשר לשמור קודם כ-JPG.");
+      return;
+    }
+    if (selected.size > MAX_FILE_BYTES) {
+      setError("הקובץ גדול מדי. בחרו קובץ עד 10MB.");
+      return;
+    }
+    setFile(selected);
+    if (aiEnabled) void analyze(selected);
+    else setScanState("idle");
+  }
+
+  function setField(key: keyof ProductInput, value: string) {
+    setAiKeys((keys) => keys.filter((k) => k !== key));
+    setForm((f) => ({ ...f, [key]: key === "price" || key === "warranty_months" ? (value === "" ? null : Number(value)) : value }));
+  }
+
+  const aiClass = (key: ScanField) => (aiKeys.includes(key) ? "ai-detected" : undefined);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -86,84 +100,122 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
     <div className="stack-lg narrow add-page">
       <div>
         <h1>הוספת מוצר</h1>
-        <p className="muted">אפשר למלא את הפרטים ידנית. לא צריך קבלה או זיהוי אוטומטי.</p>
+        <p className="muted">אפשר לסרוק קבלה או תעודת אחריות, או למלא את הפרטים ידנית.</p>
       </div>
 
-      <details className="card add-documents">
-        <summary>צירוף קבלה או תעודת אחריות <span className="hint">(לא חובה)</span></summary>
-        <div className="stack add-document-fields">
-          <label>
-            סוג המסמך
-            <select value={kind} onChange={(e) => setKind(e.target.value as "receipt" | "warranty")}>
-              <option value="receipt">קבלה</option>
-              <option value="warranty">תעודת אחריות</option>
-            </select>
-          </label>
+      <section className="card stack">
+        <h2>סריקה או צילום של קבלה / תעודת אחריות <span className="hint">(לא חובה)</span></h2>
+        <p className="muted small">הפרטים מזוהים אוטומטית, ותוכלו לבדוק ולתקן לפני השמירה. שום דבר לא נשמר בלי אישור שלכם.</p>
+
+        <input
+          ref={fileInput}
+          type="file"
+          accept={ACCEPT}
+          hidden
+          aria-label="בחירת קובץ"
+          onChange={(e) => {
+            const picked = e.target.files?.[0];
+            e.target.value = "";
+            if (picked) chooseFile(picked);
+          }}
+        />
+
+        {!scanOpen && !camera && (
+          <button
+            className="btn primary scan-button"
+            onClick={() => (touch ? fileInput.current?.click() : setScanOpen(true))}
+          >
+            📷 סרוק / צלם קבלה או אחריות
+          </button>
+        )}
+
+        {scanOpen && !camera && (
           <div className="row">
-            <button type="button" className="btn add-camera" onClick={() => cameraInput.current?.click()} disabled={busy !== null}>
-              {kind === "receipt" ? "צילום קבלה" : "צילום תעודת אחריות"}
-            </button>
-            <button type="button" className="btn" onClick={() => uploadInput.current?.click()} disabled={busy !== null}>
-              בחירת קובץ
-            </button>
-            <input hidden ref={cameraInput} type="file" accept="image/*" capture="environment"
-              onChange={(e) => chooseFile(e.target.files?.[0], "camera")} />
-            <input hidden ref={uploadInput} type="file" accept="image/*,application/pdf"
-              onChange={(e) => chooseFile(e.target.files?.[0], "upload")} />
+            <button className="btn primary" onClick={() => setCamera(true)}>צילום במצלמת המחשב</button>
+            <button className="btn" onClick={() => fileInput.current?.click()}>בחירת קובץ (JPG, PNG, PDF)</button>
+            <button className="btn" onClick={() => setScanOpen(false)}>ביטול</button>
           </div>
-          <p className="hint">תמונה או PDF, עד 10MB.</p>
-          {file && <p className="hint add-file-name" role="status">נבחר הקובץ: <bdi>{file.name}</bdi></p>}
-          {fileError && <p className="alert" role="alert">{fileError} אפשר גם להמשיך בלי קובץ.</p>}
-          {file && aiEnabled && (
-            <button className="btn" onClick={detect} disabled={busy !== null}>זיהוי פרטים עם AI</button>
-          )}
-          {file && !aiEnabled && <p className="hint">אפשר לצרף את הקובץ ולמלא את הפרטים ידנית.</p>}
-        </div>
-      </details>
+        )}
+
+        {camera && (
+          <CameraCapture
+            onCapture={(captured) => chooseFile(captured)}
+            onCancel={() => setCamera(false)}
+          />
+        )}
+
+        {file && (
+          <div className="scan-result stack">
+            {previewUrl ? (
+              <img src={previewUrl} alt="תצוגה מקדימה של המסמך שנבחר" className="scan-preview" />
+            ) : (
+              <p className="small">קובץ שנבחר: {file.name}</p>
+            )}
+            {scanState === "analyzing" && <div className="notice" role="status">מנתח את המסמך…</div>}
+            {scanState === "done" && (
+              <div className="notice" role="status">
+                {aiKeys.length > 0
+                  ? `זיהינו ${aiKeys.length} שדות. השדות המסומנים בכחול זוהו אוטומטית. בדקו ותקנו לפני השמירה.`
+                  : "לא הצלחנו לזהות פרטים במסמך. מלאו ידנית."}
+              </div>
+            )}
+            {!aiEnabled && <p className="hint">אפשר לצרף את הקובץ ולמלא את הפרטים ידנית.</p>}
+            {file && aiEnabled && scanState !== "analyzing" && (
+              <button className="btn" onClick={() => void analyze(file)}>נסו לזהות שוב</button>
+            )}
+            <label>
+              סוג המסמך שנשמר
+              <select value={kind} onChange={(e) => setKind(e.target.value as "receipt" | "warranty")}>
+                <option value="receipt">קבלה</option>
+                <option value="warranty">תעודת אחריות</option>
+              </select>
+            </label>
+          </div>
+        )}
+        {error && <div className="alert" role="alert">{error}</div>}
+      </section>
 
       <form className="card stack" onSubmit={save}>
         <h2>פרטי המוצר</h2>
-        <label>
+        <label className={aiClass("name")}>
           שם המוצר *
-          <input required value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <input required value={form.name} onChange={(e) => setField("name", e.target.value)} />
         </label>
         <div className="grid-2">
-          <label>
+          <label className={aiClass("brand")}>
             יצרן
-            <input value={form.brand ?? ""} onChange={(e) => set("brand", e.target.value)} />
+            <input value={form.brand ?? ""} onChange={(e) => setField("brand", e.target.value)} />
           </label>
-          <label>
+          <label className={aiClass("model")}>
             דגם
-            <input value={form.model ?? ""} onChange={(e) => set("model", e.target.value)} />
+            <input value={form.model ?? ""} onChange={(e) => setField("model", e.target.value)} />
           </label>
-          <label>
+          <label className={aiClass("store")}>
             חנות
-            <input value={form.store ?? ""} onChange={(e) => set("store", e.target.value)} />
+            <input value={form.store ?? ""} onChange={(e) => setField("store", e.target.value)} />
           </label>
-          <label>
+          <label className={aiClass("price")}>
             מחיר (₪)
-            <input type="number" min={0} step="0.01" value={form.price ?? ""} onChange={(e) => set("price", e.target.value)} />
+            <input type="number" min={0} step="0.01" value={form.price ?? ""} onChange={(e) => setField("price", e.target.value)} />
           </label>
-          <label>
+          <label className={aiClass("purchase_date")}>
             תאריך קנייה
-            <input type="date" value={form.purchase_date ?? ""} onChange={(e) => set("purchase_date", e.target.value)} />
+            <input type="date" value={form.purchase_date ?? ""} onChange={(e) => setField("purchase_date", e.target.value)} />
           </label>
-          <label>
+          <label className={aiClass("warranty_months")}>
             תקופת אחריות (חודשים)
-            <input type="number" min={0} max={240} value={form.warranty_months ?? ""} onChange={(e) => set("warranty_months", e.target.value)} />
+            <input type="number" min={0} max={240} value={form.warranty_months ?? ""} onChange={(e) => setField("warranty_months", e.target.value)} />
           </label>
           <label>
             חדר
-            <input value={form.room ?? ""} onChange={(e) => set("room", e.target.value)} placeholder="למשל: מטבח" />
+            <input value={form.room ?? ""} onChange={(e) => setForm((f) => ({ ...f, room: e.target.value }))} placeholder="למשל: מטבח" />
           </label>
           <label>
             טלפון שירות
-            <input value={form.support_phone ?? ""} onChange={(e) => set("support_phone", e.target.value)} />
+            <input value={form.support_phone ?? ""} onChange={(e) => setForm((f) => ({ ...f, support_phone: e.target.value }))} />
           </label>
         </div>
-        {notice && <div className="notice" role="status">{notice}</div>}
-        {error && <div className="alert" role="alert">{error}</div>}
-        <button type="submit" className="btn primary add-save" disabled={busy !== null}>{busy ?? "שמירת מוצר"}</button>
+        <button type="submit" className="btn primary add-save" disabled={busy !== null || scanState === "analyzing"}>{busy ?? "שמירת מוצר"}</button>
       </form>
     </div>
   );

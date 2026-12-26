@@ -3,6 +3,7 @@ import { api, type Product } from "../api";
 import StatusBadge from "../components/StatusBadge";
 import WarrantyMeter from "../components/WarrantyMeter";
 import { daysText, formatMoney } from "../format";
+import "./home.css";
 
 export default function HomePage({ onOpen, onAdd }: { lead: number; onOpen: (id: number) => void; onAdd: () => void }) {
   const [products, setProducts] = useState<Product[] | null>(null);
@@ -27,8 +28,8 @@ export default function HomePage({ onOpen, onAdd }: { lead: number; onOpen: (id:
   const attention = products.filter((p) => p.status === "soon" || p.status === "expired");
 
   return (
-    <div className="stack-lg">
-      <section className="hero">
+    <div className="stack-lg home-page">
+      <section className="hero home-summary" aria-label="סיכום המוצרים">
         <div>
           <div className="muted small">סך המכשירים המבוטחים</div>
           <div className="hero-number">{products.length}</div>
@@ -58,7 +59,7 @@ export default function HomePage({ onOpen, onAdd }: { lead: number; onOpen: (id:
 
       <div className="row between">
         <h2>המוצרים שלי</h2>
-        <button className="btn primary" onClick={onAdd}>הוספת מוצר</button>
+        {products.length > 0 && <button className="btn primary" onClick={onAdd}>הוספת מוצר</button>}
       </div>
 
       {rooms.length > 0 && (
@@ -71,16 +72,18 @@ export default function HomePage({ onOpen, onAdd }: { lead: number; onOpen: (id:
       )}
 
       {products.length === 0 && (
-        <div className="card empty">
-          <p>עוד אין מוצרים. הוסיפו קבלה או תעודת אחריות כדי להתחיל.</p>
-          <button className="btn primary" onClick={onAdd}>הוספת מוצר ראשון</button>
-        </div>
+        <section className="card empty home-empty stack" aria-labelledby="home-empty-title">
+          <span className="home-empty-mark" aria-hidden="true">+</span>
+          <h3 id="home-empty-title">עוד אין מוצרים</h3>
+          <p className="muted">הוסיפו את המוצר הראשון כדי לשמור את פרטי האחריות במקום אחד.</p>
+          <button className="btn primary" onClick={onAdd}>הוספת מוצר</button>
+        </section>
       )}
 
       <div className="grid">
         {visible.map((p) => (
           <article key={p.id} className="card product">
-            <div className="row between">
+            <div className="row between home-product-head">
               <h3>{p.name}</h3>
               <StatusBadge status={p.status} />
             </div>

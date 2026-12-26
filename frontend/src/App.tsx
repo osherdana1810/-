@@ -6,13 +6,14 @@ import AddPage from "./pages/AddPage";
 import DetailPage from "./pages/DetailPage";
 import TimelinePage from "./pages/TimelinePage";
 import SettingsPage from "./pages/SettingsPage";
+import { AccessibilityButton, type AccessibilityPrefs } from "./components/Accessibility";
 
 type View =
   | { name: "home" }
   | { name: "add" }
   | { name: "timeline" }
   | { name: "settings" }
-  | { name: "detail"; id: number };
+  | { name: "detail"; id: number; justSaved?: boolean };
 
 const NAV: { name: View["name"]; label: string }[] = [
   { name: "home", label: "בית" },
@@ -21,11 +22,26 @@ const NAV: { name: View["name"]; label: string }[] = [
   { name: "settings", label: "הגדרות" },
 ];
 
+const VISITOR_PREFS_KEY = "warranty.visitor-a11y";
+
+function readVisitorPrefs(): AccessibilityPrefs {
+  try {
+    const stored = JSON.parse(localStorage.getItem(VISITOR_PREFS_KEY) ?? "{}");
+    return stored && typeof stored === "object"
+      ? Object.fromEntries(Object.entries(stored).filter(([, value]) => typeof value === "boolean")) as AccessibilityPrefs
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
   const [config, setConfig] = useState<Config | null>(null);
-  const [a11y, setA11y] = useState<Record<string, boolean>>({});
+  const [accountPrefs, setAccountPrefs] = useState<AccessibilityPrefs | null>(null);
+  const [visitorPrefs, setVisitorPrefs] = useState(readVisitorPrefs);
+  const a11y = user ? accountPrefs ?? visitorPrefs : visitorPrefs;
   const [view, setView] = useState<View>({ name: "home" });
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
@@ -45,11 +61,14 @@ export default function App() {
 
   useEffect(() => {
     if (!user) return;
-    api.a11y().then(setA11y).catch(() => undefined);
+    let active = true;
+    api.a11y().then((prefs) => { if (active) setAccountPrefs(prefs); }).catch(() => undefined);
+    return () => { active = false; };
   }, [user]);
 
   useEffect(() => {
     const expired = () => {
+      setAccountPrefs(null);
       setUser(null);
       setView({ name: "home" });
     };
@@ -60,14 +79,27 @@ export default function App() {
   // Accessibility options are applied as classes on <html>; styles.css defines them.
   useEffect(() => {
     const root = document.documentElement;
-    for (const key of Object.keys(a11y)) root.classList.toggle(`a11y-${key.replace(/_/g, "-")}`, a11y[key]);
+    const classes = Object.entries(a11y)
+      .filter(([key, enabled]) => enabled && /^[a-z][a-z0-9_]*$/.test(key))
+      .map(([key]) => `a11y-${key.replace(/_/g, "-")}`);
+    root.classList.add(...classes);
+    return () => root.classList.remove(...classes);
   }, [a11y]);
+
+  const options = config?.accessibility_options ?? {};
+  const toggleAccount = async (key: string, enabled: boolean) => setAccountPrefs(await api.setA11y(key, enabled));
+  const toggleVisitor = (key: string, enabled: boolean) => {
+    const next = { ...visitorPrefs, [key]: enabled };
+    try { localStorage.setItem(VISITOR_PREFS_KEY, JSON.stringify(next)); } catch { /* Keep the setting for this visit. */ }
+    setVisitorPrefs(next);
+  };
 
   if (checking) return <div className="center muted">טוען…</div>;
 
   if (!user) {
     return (
       <AuthPage
+        accessibility={<AccessibilityButton signedIn={false} options={options} values={a11y} onToggle={toggleVisitor} />}
         onSignedIn={(u) => {
           setUser(u);
           setView({ name: "home" });
@@ -79,13 +111,17 @@ export default function App() {
   const current = view.name;
   const logout = () => {
     setToken(null);
+    setAccountPrefs(null);
     setUser(null);
   };
 
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">🧾 אחריותי</div>
+        <div className="topbar-tools">
+          <div className="brand">🧾 אחריותי</div>
+          <AccessibilityButton signedIn options={options} values={a11y} onToggle={toggleAccount} />
+        </div>
         <nav aria-label="ניווט ראשי" className="nav">
           {NAV.map((item) => (
             <button
@@ -109,7 +145,7 @@ export default function App() {
             aiEnabled={config?.ai_enabled ?? false}
             onSaved={(id) => {
               refresh();
-              setView({ name: "detail", id });
+              setView({ name: "detail", id, justSaved: true });
             }}
           />
         )}
@@ -117,6 +153,7 @@ export default function App() {
           <DetailPage
             key={view.id}
             id={view.id}
+            justSaved={view.justSaved}
             disclaimer={config?.disclaimer ?? ""}
             aiEnabled={config?.ai_enabled ?? false}
             onBack={() => {
@@ -129,9 +166,9 @@ export default function App() {
         {view.name === "settings" && (
           <SettingsPage
             email={user.email}
-            options={config?.accessibility_options ?? {}}
+            options={options}
             values={a11y}
-            onToggle={async (key, enabled) => setA11y(await api.setA11y(key, enabled))}
+            onToggle={toggleAccount}
             onLogout={logout}
             onDataDeleted={refresh}
           />

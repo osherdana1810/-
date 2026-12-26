@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, downloadBlob, openDocument, type Product } from "../api";
 import StatusBadge from "../components/StatusBadge";
 import WarrantyMeter from "../components/WarrantyMeter";
 import { daysText, formatDate, formatMoney } from "../format";
 
 export default function DetailPage({
-  id, disclaimer, aiEnabled, onBack,
-}: { id: number; disclaimer: string; aiEnabled: boolean; onBack: () => void }) {
+  id, justSaved = false, disclaimer, aiEnabled, onBack,
+}: { id: number; justSaved?: boolean; disclaimer: string; aiEnabled: boolean; onBack: () => void }) {
+  const savedHeading = useRef<HTMLHeadingElement>(null);
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
@@ -19,6 +20,13 @@ export default function DetailPage({
   useEffect(() => {
     api.product(id).then(setProduct).catch((e) => setError(e.message));
   }, [id]);
+
+  useEffect(() => {
+    if (justSaved && product) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      savedHeading.current?.focus({ preventScroll: true });
+    }
+  }, [justSaved, product]);
 
   if (error) return <div className="alert" role="alert">{error}</div>;
   if (!product) return <div className="muted">טוען…</div>;
@@ -57,8 +65,9 @@ export default function DetailPage({
     <div className="stack-lg">
       <button className="link" onClick={onBack}>← חזרה לבית</button>
       <section className="card stack">
+        {justSaved && <p className="notice" role="status">המוצר נשמר בהצלחה.</p>}
         <div className="row between">
-          <h1>{product.name}</h1>
+          <h1 ref={savedHeading} tabIndex={justSaved ? -1 : undefined}>{product.name}</h1>
           <StatusBadge status={product.status} />
         </div>
         <div className="small">{daysText(product.days_left)}</div>

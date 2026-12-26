@@ -1,0 +1,34 @@
+.accessibility-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 700;
+  color: var(--brand);
+}
+.accessibility-trigger svg { flex: none; }
+.auth-card .accessibility-trigger { margin-block-end: 12px; }
+.topbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.accessibility-dialog {
+  color: var(--ink);
+  inline-size: min(28rem, calc(100% - 1.5rem));
+  max-block-size: calc(100% - 1.5rem);
+  overflow: auto;
+}
+.accessibility-dialog::backdrop { background: rgb(16 34 39 / 56%); }
+.accessibility-dialog h2 { margin: 0; }
+.accessibility-options .accessibility-option {
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.accessibility-option:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.accessibility-option input[type="checkbox"] {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-block-size: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--brand);
+}

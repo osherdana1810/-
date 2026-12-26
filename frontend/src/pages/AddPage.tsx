@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, type ProductInput } from "../api";
 import CameraCapture from "../components/CameraCapture";
 import { detectedFields, detectedKeys, type ScanField } from "../scan";
+import "./add.css";
 
 const EMPTY: ProductInput = {
   name: "", brand: "", model: "", store: "", price: null, purchase_date: "", warranty_months: null, room: "", support_phone: "",
@@ -91,11 +92,14 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
   }
 
   return (
-    <div className="stack-lg narrow">
-      <h1>הוספת מוצר</h1>
+    <div className="stack-lg narrow add-page">
+      <div>
+        <h1>הוספת מוצר</h1>
+        <p className="muted">אפשר לסרוק קבלה או תעודת אחריות, או למלא את הפרטים ידנית.</p>
+      </div>
 
       <section className="card stack">
-        <h2>1. סריקה או צילום של קבלה / תעודת אחריות</h2>
+        <h2>סריקה או צילום של קבלה / תעודת אחריות <span className="hint">(לא חובה)</span></h2>
         <p className="muted small">הפרטים מזוהים אוטומטית, ותוכלו לבדוק ולתקן לפני השמירה. שום דבר לא נשמר בלי אישור שלכם.</p>
 
         <input
@@ -150,17 +154,24 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
                   : "לא הצלחנו לזהות פרטים במסמך. מלאו ידנית."}
               </div>
             )}
-            {!aiEnabled && <p className="hint">זיהוי אוטומטי אינו מוגדר בשרת. מלאו את הפרטים ידנית.</p>}
+            {!aiEnabled && <p className="hint">אפשר לצרף את הקובץ ולמלא את הפרטים ידנית.</p>}
             {file && aiEnabled && scanState !== "analyzing" && (
               <button className="btn" onClick={() => void analyze(file)}>נסו לזהות שוב</button>
             )}
+            <label>
+              סוג המסמך שנשמר
+              <select value={kind} onChange={(e) => setKind(e.target.value as "receipt" | "warranty")}>
+                <option value="receipt">קבלה</option>
+                <option value="warranty">תעודת אחריות</option>
+              </select>
+            </label>
           </div>
         )}
         {error && <div className="alert" role="alert">{error}</div>}
       </section>
 
       <form className="card stack" onSubmit={save}>
-        <h2>2. בדיקת הפרטים ואישור</h2>
+        <h2>פרטי המוצר</h2>
         <label className={aiClass("name")}>
           שם המוצר *
           <input required value={form.name} onChange={(e) => setField("name", e.target.value)} />
@@ -199,16 +210,7 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
             <input value={form.support_phone ?? ""} onChange={(e) => setForm((f) => ({ ...f, support_phone: e.target.value }))} />
           </label>
         </div>
-        {file && (
-          <label>
-            סוג המסמך שנשמר
-            <select value={kind} onChange={(e) => setKind(e.target.value as "receipt" | "warranty")}>
-              <option value="receipt">קבלה</option>
-              <option value="warranty">תעודת אחריות</option>
-            </select>
-          </label>
-        )}
-        <button className="btn primary" disabled={busy !== null || scanState === "analyzing"}>{busy ?? "שמירה"}</button>
+        <button type="submit" className="btn primary add-save" disabled={busy !== null || scanState === "analyzing"}>{busy ?? "שמירת מוצר"}</button>
       </form>
     </div>
   );

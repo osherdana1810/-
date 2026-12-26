@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
+import { AccessibilityOptions } from "../components/Accessibility";
 
 export default function SettingsPage({
   email, options, values, onToggle, onLogout, onDataDeleted,
@@ -32,12 +33,7 @@ export default function SettingsPage({
       <section className="card stack">
         <h2>נגישות</h2>
         <p className="muted small">ההגדרות נשמרות בחשבון שלכם.</p>
-        {Object.entries(options).map(([key, label]) => (
-          <label key={key} className="toggle">
-            <input type="checkbox" checked={!!values[key]} onChange={(e) => onToggle(key, e.target.checked)} />
-            {label}
-          </label>
-        ))}
+        <AccessibilityOptions options={options} values={values} onToggle={onToggle} />
       </section>
 
       <section className="card stack">

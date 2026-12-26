@@ -7,8 +7,8 @@
 .hero.home-summary > div {
   min-width: 0;
   padding: 12px;
-  background: rgb(255 255 255 / 9%);
-  border: 1px solid rgb(255 255 255 / 25%);
+  background: var(--hero-tile);
+  border: 1px solid var(--hero-edge);
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
@@ -51,4 +51,21 @@ html.a11y-high-contrast .home-empty-mark { color: var(--ink); border: 1px solid 
 @media (prefers-reduced-motion: no-preference) {
   .home-empty .btn { transition: box-shadow 180ms ease; }
   .home-empty .btn:hover { box-shadow: 0 5px 12px var(--accent-glow); }
+}
+
+.home-list-heading h2 { margin-block-end: 3px; }
+.home-list-heading p { margin: 0; }
+.home-list-actions { gap: 8px; }
+.home-filters { padding: 14px; }
+.home-filters label { max-width: 32rem; }
+.home-filters .chip { border-color: var(--control-edge); color: var(--ink); min-height: 40px; }
+.home-filters .chip.active { background: var(--action); color: var(--brand-ink); border-color: var(--action-edge); }
+.home-filters p { margin-block-end: 0; }
+.home-reminders h2 { font-size: 1.05rem; }
+.home-reminders li + li { margin-block-start: 6px; }
+.home-reminders li { overflow-wrap: anywhere; }
+.home-reminders .link { color: inherit; font-weight: 700; }
+@media (max-width: 480px) {
+  .home-list-actions { flex: 1 0 100%; }
+  .home-list-actions .btn { flex: 1 1 auto; }
 }

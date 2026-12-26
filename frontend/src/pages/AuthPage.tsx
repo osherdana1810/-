@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import ReceiptMark from "../components/ReceiptMark";
 import { api, setToken, type User } from "../api";
 
 export default function AuthPage({ onSignedIn, accessibility }: { onSignedIn: (user: User) => void; accessibility: ReactNode }) {
@@ -26,7 +27,7 @@ export default function AuthPage({ onSignedIn, accessibility }: { onSignedIn: (u
   return (
     <div className="auth-wrap">
       <div className="card auth-card">
-        <h1>🧾 אחריותי</h1>
+        <h1 className="brand auth-title"><ReceiptMark /> אחריותי</h1>
         <p className="muted">כל האחריות שלכם, במקום אחד</p>
         {accessibility}
         <div className="tabs" role="tablist">

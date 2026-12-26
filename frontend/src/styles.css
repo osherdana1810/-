@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@400;500;700;800&display=swap");
 
 :root {
   --bg: #f5f7f9;
@@ -125,3 +125,34 @@ html.a11y-reduced-motion *, html.a11y-reduced-motion *::before, html.a11y-reduce
   transition: none !important; animation: none !important; scroll-behavior: auto !important;
 }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Options carried over from the three pre-split accessibility PRs. */
+html.a11y-readable-font {
+  font-family: "Assistant", system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.8;
+}
+html.a11y-readable-font :is(button, input, select, textarea) {
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  line-height: inherit;
+}
+html.a11y-large-touch :is(button, input:not([type="checkbox"], [type="radio"]), select, textarea, .toggle, [role="radio"]) {
+  min-block-size: 48px;
+}
+html.a11y-large-touch button { min-inline-size: 48px; }
+html.a11y-large-touch .toggle :is(input[type="checkbox"], input[type="radio"]) {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  min-block-size: 0;
+  flex: 0 0 auto;
+}
+html.a11y-clear-links :is(a, .link) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+html.a11y-clear-links :is(.btn, .nav-item, .chip, .tab) { border: 2px solid currentColor; }
+html.a11y-clear-links :is(.btn, .nav-item, .chip, .tab):hover {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.35);
+}

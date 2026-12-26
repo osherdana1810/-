@@ -1,7 +1,7 @@
 """Accessibility preferences: saved per device, applied as CSS by the UI. No Streamlit imports."""
 from __future__ import annotations
 
-import sqlite3
+from typing import Any
 
 from core import db
 
@@ -19,14 +19,14 @@ DEFAULTS = {key: False for key in OPTIONS}
 SETTING_PREFIX = "a11y."
 
 
-def load(conn: sqlite3.Connection) -> dict[str, bool]:
+def load(conn: Any) -> dict[str, bool]:
     return {
         key: db.get_setting(conn, SETTING_PREFIX + key, "0") == "1"
         for key in OPTIONS
     }
 
 
-def save(conn: sqlite3.Connection, key: str, enabled: bool) -> None:
+def save(conn: Any, key: str, enabled: bool) -> None:
     if key not in OPTIONS:
         raise KeyError(f"unknown accessibility option: {key}")
     db.set_setting(conn, SETTING_PREFIX + key, "1" if enabled else "0")

@@ -150,14 +150,6 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
               <p className="small">קובץ שנבחר: {file.name}</p>
             )}
             {scanState === "analyzing" && <div className="notice scan-notice" role="status">מנתח את המסמך…</div>}
-            {scanState === "done" && (
-              <div className="notice scan-notice" role="status">
-                {aiKeys.length > 0
-                  ? `זיהינו ${aiKeys.length} שדות. סימנו את השדות שמילאנו. בדקו ותקנו לפני השמירה.`
-                  : "לא הצלחנו לזהות פרטים במסמך. מלאו ידנית."}
-              </div>
-            )}
-            {!aiEnabled && <p className="hint">המסמך צורף. אפשר להמשיך למלא את הפרטים.</p>}
             {file && aiEnabled && scanState !== "analyzing" && (
               <button className="btn" type="button" disabled={working} onClick={() => void analyze(file)}>נסו לזהות שוב</button>
             )}

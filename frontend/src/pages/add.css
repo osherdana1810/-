@@ -9,3 +9,8 @@
 @media (max-width: 480px) {
   .add-page .add-save { inline-size: 100%; }
 }
+
+.add-file-name { overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .add-camera { display: none; }
+}

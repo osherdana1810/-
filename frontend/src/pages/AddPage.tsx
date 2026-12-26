@@ -9,6 +9,7 @@ const EMPTY: ProductInput = {
 };
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+const FILE_EXTENSION = /\.(jpe?g|png|webp|pdf)$/i;
 
 type ScanState = "idle" | "analyzing" | "done" | "error";
 
@@ -56,8 +57,12 @@ export default function AddPage({ aiEnabled, onSaved }: { aiEnabled: boolean; on
     setScanOpen(false);
     setCamera(false);
     setAiKeys([]);
+    if (!FILE_EXTENSION.test(selected.name)) {
+      setError("הקובץ לא נתמך. בחרו JPG, PNG, WebP או PDF. תמונת HEIC אפשר לשמור קודם כ-JPG.");
+      return;
+    }
     if (selected.size > MAX_FILE_BYTES) {
-      setError("הקובץ גדול מדי (עד 10MB).");
+      setError("הקובץ גדול מדי. בחרו קובץ עד 10MB.");
       return;
     }
     setFile(selected);

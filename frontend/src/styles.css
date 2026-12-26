@@ -1,17 +1,25 @@
 @import url("https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@400;500;700;800&display=swap");
 
 :root {
-  --bg: #f5f7f9;
+  --bg: #fbf3f6;
   --card: #ffffff;
-  --ink: #1f2933;
-  --muted: #5b6770;
-  --line: #dde3e8;
-  --brand: #0f766e;
+  --ink: #332332;
+  --muted: #62515e;
+  --line: #e7d6df;
+  --brand: #9b2459;
   --brand-ink: #ffffff;
   --ok: #15803d;
   --soon: #b45309;
   --bad: #b91c1c;
-  --focus: #1d4ed8;
+  --focus: #632da2;
+  --rose-soft: #fff2f6;
+  --rose-tint: #f8dce9;
+  --rose-ink: #6c2148;
+  --hero-deep: #662345;
+  --hero-light: #8f305d;
+  --hero-muted: #fff1f7;
+  --rose-shadow: rgb(100 33 67 / 14%);
+  --accent-glow: rgb(155 36 89 / 30%);
   --radius: 14px;
   font-family: "Heebo", system-ui, sans-serif;
   color: var(--ink);
@@ -59,15 +67,15 @@ a { color: var(--brand); }
 
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  padding: 18px; box-shadow: 0 2px 9px var(--rose-shadow);
 }
 .card.product { display: flex; flex-direction: column; gap: 8px; }
 .empty { text-align: center; }
 .hero {
   display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); padding: 18px; border-radius: var(--radius);
-  background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff;
+  background: linear-gradient(135deg, var(--hero-deep), var(--hero-light)); color: #fff;
 }
-.hero .muted { color: rgba(255, 255, 255, 0.85); }
+.hero .muted { color: var(--hero-muted); }
 .hero-number { font-size: 1.6rem; font-weight: 800; }
 @media (max-width: 560px) { .hero { padding: 14px; } .hero-number { font-size: 1.3rem; } }
 
@@ -84,14 +92,17 @@ a { color: var(--brand); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 .btn.danger { color: var(--bad); border-color: #fecaca; }
-.link { background: none; border: none; padding: 0; font: inherit; color: var(--brand); cursor: pointer; text-decoration: underline; }
+.link { background: none; border: none; padding: 0; font: inherit; color: var(--brand); cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; cursor: pointer; }
 .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 .tabs { display: flex; gap: 8px; margin: 14px 0; }
 .tab { flex: 1; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; min-height: 44px; }
 .tab.active { border-color: var(--brand); color: var(--brand); font-weight: 700; }
-.auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.auth-wrap {
+  min-height: 100vh; display: grid; place-items: center; padding: 16px;
+  background: radial-gradient(ellipse at 78% 12%, var(--rose-tint), transparent 62%);
+}
 .auth-card { width: min(420px, 100%); }
 
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
@@ -117,7 +128,12 @@ textarea { min-height: 0; }
 
 /* Accessibility options (classes set on <html> from the settings) */
 html.a11y-large-text { font-size: 19.5px; }
-html.a11y-high-contrast { --bg: #ffffff; --muted: #1f2933; --line: #4b5563; --brand: #004d46; --focus: #000080; }
+html.a11y-high-contrast {
+  --bg: #ffffff; --ink: #1f2933; --muted: #1f2933; --line: #4b5563;
+  --brand: #004d46; --focus: #000080; --hero-deep: #004d46; --hero-light: #004d46;
+  --rose-soft: #ffffff; --rose-tint: #ffffff; --rose-shadow: transparent;
+  --accent-glow: rgb(0 77 70 / 40%);
+}
 html.a11y-high-contrast .btn, html.a11y-high-contrast input, html.a11y-high-contrast select,
 html.a11y-high-contrast textarea { border-width: 2px; }
 html.a11y-strong-focus :focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
@@ -154,7 +170,12 @@ html.a11y-clear-links :is(a, .link) {
 }
 html.a11y-clear-links :is(.btn, .nav-item, .chip, .tab) { border: 2px solid currentColor; }
 html.a11y-clear-links :is(.btn, .nav-item, .chip, .tab):hover {
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.35);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .btn, .nav-item, .tab { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .btn:not(:disabled):hover, .nav-item:hover, .tab:hover { box-shadow: 0 2px 9px var(--rose-shadow); }
 }
 
 /* Scan and camera */

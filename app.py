@@ -552,15 +552,20 @@ def _save_a11y(key: str) -> None:
     c.close()
 
 
+def a11y_menu(c) -> None:
+    """Accessibility menu: a popover button that opens the options, available on every screen."""
+    current = accessibility.load(c)
+    with st.popover("♿ נגישות", help="התאמות לקריאה ולשימוש במסכים"):
+        st.markdown("**התאמה אישית**")
+        st.caption("ההגדרות נשמרות במכשיר הזה.")
+        for key, (label, help_text) in accessibility.OPTIONS.items():
+            st.toggle(label, value=current[key], key=f"a11y_{key}", help=help_text,
+                      on_change=_save_a11y, args=(key,))
+
+
 def page_settings(c) -> None:
     st.title("הגדרות")
-
-    st.subheader("נגישות")
-    st.caption("ההגדרות נשמרות במכשיר הזה.")
-    current = accessibility.load(c)
-    for key, (label, help_text) in accessibility.OPTIONS.items():
-        st.toggle(label, value=current[key], key=f"a11y_{key}", help=help_text,
-                  on_change=_save_a11y, args=(key,))
+    st.caption("אפשרויות הנגישות נמצאות בתפריט ♿ נגישות שלמעלה.")
 
     st.subheader("התראות")
     st.slider("התראה לפני סיום אחריות (ימים)", 7, 90, key="lead")
@@ -605,6 +610,7 @@ def main() -> None:
 
     c = conn()
     st.markdown(accessibility.build_css(accessibility.load(c)), unsafe_allow_html=True)
+    a11y_menu(c)
     view = st.session_state["view"]
     lead = st.session_state["lead"]
     if view == "בית":

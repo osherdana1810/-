@@ -273,6 +273,8 @@ def extract(file: UploadFile = File(...), user: dict = Depends(current_user)) ->
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in storage.ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail="סוג קובץ לא נתמך")
+    if storage.detect_type(content) != storage.EXTENSION_TYPES[suffix]:
+        raise HTTPException(status_code=400, detail="התוכן של הקובץ אינו תואם לסוג שלו")
     try:
         fields = ai_extract.extract_from_file(content, f"upload{suffix}")
     except Exception:  # noqa: BLE001 - AI output and API errors are treated as "no fields"

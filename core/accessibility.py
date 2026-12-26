@@ -11,6 +11,7 @@ OPTIONS: dict[str, tuple[str, str]] = {
     "high_contrast": ("ניגודיות גבוהה", "צבעים כהים וחדים יותר לקריאה טובה יותר"),
     "strong_focus": ("מיקוד מודגש", "מסגרת כחולה עבה סביב האלמנט שבחרתם במקלדת"),
     "reduced_motion": ("הפחתת תנועה", "מבטל אנימציות ומעברים"),
+    "readable_font": ("גופן וריווח קריאים", "גופן ברור יותר עם מרווחי אותיות ושורות גדולים יותר"),
 }
 DEFAULTS = {key: False for key in OPTIONS}
 SETTING_PREFIX = "a11y."
@@ -44,6 +45,12 @@ def build_css(settings: dict[str, bool]) -> str:
     if settings.get("strong_focus"):
         rules.append(
             "*:focus-visible { outline: 4px solid #1D4ED8 !important; outline-offset: 3px !important; }"
+        )
+    if settings.get("readable_font"):
+        rules.append(
+            "@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap');"
+            " html, body, .stApp, [class*=\"css\"] { font-family: 'Assistant', system-ui, sans-serif !important;"
+            " letter-spacing: 0.03em; word-spacing: 0.12em; line-height: 1.8; }"
         )
     if settings.get("reduced_motion"):
         rules.append(

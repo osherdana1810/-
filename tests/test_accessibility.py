@@ -29,6 +29,13 @@ def test_unknown_option_rejected(conn):
         accessibility.save(conn, "not_an_option", True)
 
 
+def test_readable_font_option_css():
+    css = accessibility.build_css({"readable_font": True})
+    assert "family=Assistant" in css
+    assert "line-height: 1.8" in css
+    assert "readable_font" in accessibility.OPTIONS
+
+
 def test_css_for_each_option():
     css = accessibility.build_css({"large_text": True})
     assert "font-size: 120%" in css
